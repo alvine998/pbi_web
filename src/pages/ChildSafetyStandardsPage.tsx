@@ -7,18 +7,18 @@ export default function ChildSafetyStandardsPage() {
       title: 'Our Commitment',
       icon: Shield,
       content:
-        'We are committed to maintaining a safe application environment and strictly prohibit any content, behavior, or activity involving child sexual abuse and exploitation (CSAE).',
+        'PBI - Baramuda is committed to child safety and to maintaining a safe application environment. PBI - Baramuda strictly prohibits any content, behavior, or activity involving Child Sexual Abuse and Exploitation (CSAE), Child Sexual Abuse Material (CSAM), grooming, coercion, or exploitation of children.',
     },
     {
       id: 'prohibited-content',
       title: 'Prohibited Content and Behavior',
       icon: AlertTriangle,
       content:
-        'The following content and behavior are not allowed on our application:',
+        'The following content and behavior are not allowed on PBI - Baramuda:',
       bulletPoints: [
         'Any sexual content involving minors or individuals who appear to be minors',
         'Solicitation, grooming, coercion, or exploitation of children',
-        'Requests to share, create, distribute, or access child sexual abuse material',
+        'Requests to share, create, distribute, or access Child Sexual Abuse Material (CSAM)',
         'Content that sexualizes, endangers, or exploits children',
         'Attempts to contact minors for sexual or exploitative purposes',
         'Links, media, messages, or profiles that promote or facilitate CSAE',
@@ -29,7 +29,7 @@ export default function ChildSafetyStandardsPage() {
       title: 'Detection, Review, and Enforcement',
       icon: Lock,
       content:
-        'We take reports and signs of child safety violations seriously. When we identify potential CSAE content or behavior, we may take immediate action.',
+        'We take reports and signs of child safety violations seriously. When PBI - Baramuda identifies potential CSAE, CSAM, or other child safety violations, we may take immediate enforcement actions.',
       bulletPoints: [
         'Remove violating content from the application',
         'Suspend or permanently terminate accounts involved in violations',
@@ -43,7 +43,7 @@ export default function ChildSafetyStandardsPage() {
       title: 'User Reporting',
       icon: Flag,
       content:
-        'Users should report any suspected CSAE content, behavior, or account activity immediately. Reports are reviewed with priority and handled confidentially where possible.',
+        'PBI - Baramuda provides user reporting for any suspected CSAE, CSAM, child safety concern, unsafe behavior, or account activity. Reports are reviewed with priority and handled confidentially where possible.',
       bulletPoints: [
         'Include the account name, content link, screenshot, or other details that help us review the report',
         'Do not download, share, forward, or further distribute suspected CSAE material',
@@ -55,7 +55,7 @@ export default function ChildSafetyStandardsPage() {
       title: 'Legal Compliance',
       icon: FileText,
       content:
-        'We comply with applicable child safety laws and platform requirements. Where required, confirmed or suspected CSAE may be reported to appropriate authorities or child protection organizations.',
+        'PBI - Baramuda complies with applicable child safety laws, regulations, and Google Play child safety requirements. Where required, confirmed or suspected CSAE or CSAM may be reported to appropriate authorities, law enforcement, or child protection organizations.',
     },
     {
       id: 'privacy',
@@ -69,7 +69,7 @@ export default function ChildSafetyStandardsPage() {
       title: 'Contact for Child Safety Reports',
       icon: Mail,
       content:
-        'For child safety concerns, CSAE reports, or related policy questions, please contact our safety team:',
+        'For child safety concerns, CSAE reports, CSAM reports, user reporting assistance, or related policy questions about PBI - Baramuda, please contact our safety team:',
     },
   ];
 
@@ -82,12 +82,18 @@ export default function ChildSafetyStandardsPage() {
               <Shield className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h1 className="text-4xl font-bold text-gray-900">Child Safety Standards</h1>
+              <h1 className="text-4xl font-bold text-gray-900">Child Safety Standards for PBI - Baramuda</h1>
               <p className="text-gray-600 mt-1">Last Updated: May 2026</p>
             </div>
           </div>
+          <p className="text-gray-700 leading-relaxed mb-4">
+            These Child Safety Standards apply to the PBI - Baramuda application published on Google Play Store.
+          </p>
+          <p className="text-gray-700 leading-relaxed mb-4">
+            PBI - Baramuda maintains a zero-tolerance policy toward Child Sexual Abuse and Exploitation (CSAE) and Child Sexual Abuse Material (CSAM).
+          </p>
           <p className="text-gray-700 leading-relaxed">
-            These standards explain our policy against child sexual abuse and exploitation (CSAE), how users can report concerns, and how we respond to violations.
+            These standards explain our child safety policy, how users can report concerns, and how we respond to violations through enforcement actions and compliance with applicable child safety laws.
           </p>
         </div>
 
@@ -135,7 +141,7 @@ export default function ChildSafetyStandardsPage() {
 
                 {section.id === 'contact' && (
                   <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <p className="text-gray-800 font-semibold">Email: safety@pbi.web.id</p>
+                    <p className="text-gray-800 font-semibold">Email: childsafety@pbi.web.id</p>
                     <p className="text-gray-800 font-semibold">Support Team: support@pbi.web.id</p>
                     <p className="text-gray-600 mt-2 text-sm">
                       We prioritize child safety reports and review them as quickly as possible.
@@ -149,7 +155,13 @@ export default function ChildSafetyStandardsPage() {
 
         <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg shadow-md p-6 mt-8 border border-blue-200">
           <p className="text-gray-700 text-sm leading-relaxed">
-            By using our application, you agree not to upload, share, request, promote, or engage in any content or behavior involving CSAE. Violations may result in account termination and reporting to the appropriate authorities.
+            By using PBI - Baramuda, you agree not to upload, share, request, promote, or engage in any content or behavior involving CSAE, CSAM, or any child safety violation. Violations may result in account termination and reporting to the appropriate authorities.
+          </p>
+          <p className="text-gray-900 font-bold mt-4">
+            PBI - Baramuda Child Safety Standards
+          </p>
+          <p className="text-gray-700 text-sm mt-1">
+            Developer: PBI - Baramuda
           </p>
         </div>
       </div>
