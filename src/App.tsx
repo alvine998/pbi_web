@@ -25,6 +25,7 @@ import AspirationsPage from './pages/AspirationsPage';
 import ProductCategoriesPage from './pages/ProductCategoriesPage';
 import NewsDetailPage from './pages/NewsDetailPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import PrivacyPolicyPoshbloc from './pages/PrivacyPolicyPoshbloc';
 import ChildSafetyStandardsPage from './pages/ChildSafetyStandardsPage';
 
 function App() {
@@ -59,6 +60,7 @@ function App() {
         <Route path="/notifications/:id" element={<ProtectedRoute><NotificationDetailPage /></ProtectedRoute>} />
         <Route path="/aspirations" element={<ProtectedRoute><AspirationsPage /></ProtectedRoute>} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="/privacy-policy-poshbloc" element={<PrivacyPolicyPoshbloc />} />
         <Route path="/child-safety" element={<ChildSafetyStandardsPage />} />
         <Route path="/child-safety-standards" element={<ChildSafetyStandardsPage />} />
 
