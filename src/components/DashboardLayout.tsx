@@ -1,8 +1,13 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, Users, LogOut, Bell, User, Package, Image, Share2, Calendar, MessageSquare, ClipboardList, MessageCircle, Activity, Newspaper, Heart, Tag, ShieldCheck } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import { useAuth } from '../contexts/AuthContext';
+import {
+    notificationService,
+    formatRelativeTime,
+    type NotificationItem,
+} from '../services/notificationService';
 
 interface DashboardLayoutProps {
     children: ReactNode;
@@ -22,17 +27,59 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
         }, 500);
     };
 
-    const [notifications, setNotifications] = useState([
-        { id: 1, title: 'Pengguna baru terdaftar', message: 'John Doe baru saja mendaftar', time: '2 menit yang lalu', unread: true },
-        { id: 2, title: 'Proyek selesai', message: 'Website Redesign telah selesai', time: '1 jam yang lalu', unread: true },
-        { id: 3, title: 'Pembayaran diterima', message: 'Pembayaran Rp 5.000.000 diterima', time: '3 jam yang lalu', unread: false },
-        { id: 4, title: 'Pesan baru', message: 'Anda memiliki 3 pesan baru', time: '5 jam yang lalu', unread: false },
-    ]);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+    const [unreadCount, setUnreadCount] = useState(0);
 
-    const markAllAsRead = () => {
-        setNotifications(notifications.map(n => ({ ...n, unread: false })));
+    const fetchNotifications = useCallback(async () => {
+        try {
+            const res = await notificationService.list({ page: 1, limit: 5 });
+            setNotifications(res.items || []);
+            setUnreadCount(res.unreadCount ?? 0);
+        } catch {
+            // Silently ignore background polling errors
+        }
+    }, []);
+
+    useEffect(() => {
+        fetchNotifications();
+        const interval = setInterval(fetchNotifications, 30000);
+        return () => clearInterval(interval);
+    }, [fetchNotifications]);
+
+    const handleToggleNotification = () => {
+        const nextOpen = !isNotificationOpen;
+        setIsNotificationOpen(nextOpen);
+        if (nextOpen) {
+            fetchNotifications();
+        }
+    };
+
+    const handleNotificationClick = async (notification: NotificationItem) => {
         setIsNotificationOpen(false);
-        showToast.success('Semua notifikasi ditandai sebagai dibaca');
+        if (notification.status === 'Unread') {
+            try {
+                await notificationService.markAsRead(notification.id);
+                setNotifications((prev) =>
+                    prev.map((n) => (n.id === notification.id ? { ...n, status: 'Read' } : n))
+                );
+                setUnreadCount((prev) => Math.max(0, prev - 1));
+            } catch {
+                // Continue navigation even if markAsRead fails
+            }
+        }
+        navigate(`/notifications/${notification.id}`);
+    };
+
+    const markAllAsRead = async () => {
+        try {
+            await notificationService.markAllAsRead();
+            setNotifications((prev) => prev.map((n) => ({ ...n, status: 'Read' })));
+            setUnreadCount(0);
+            setIsNotificationOpen(false);
+            showToast.success('Semua notifikasi ditandai sebagai dibaca');
+        } catch {
+            showToast.error('Gagal menandai notifikasi sebagai dibaca');
+        }
     };
 
     return (
@@ -110,12 +157,12 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                                 {/* Notification Dropdown */}
                                 <div className="relative">
                                     <button
-                                        onClick={() => setIsNotificationOpen(!isNotificationOpen)}
+                                        onClick={handleToggleNotification}
                                         className="p-2 rounded-lg transition-colors relative hover:opacity-90"
                                         style={{ backgroundColor: 'var(--color-secondary)' }}
                                     >
                                         <Bell className="w-6 h-6" style={{ color: 'var(--color-dark-gray)' }} />
-                                        {notifications.filter(n => n.unread).length > 0 && (
+                                        {unreadCount > 0 && (
                                             <span className="absolute top-1 right-1 w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--color-danger)' }}></span>
                                         )}
                                     </button>
@@ -129,42 +176,48 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                                                     <div className="flex items-center justify-between">
                                                         <h3 className="font-bold text-lg" style={{ color: 'var(--color-primary)' }}>Notifikasi</h3>
                                                         <span className="text-xs px-2 py-1 rounded-full" style={{ backgroundColor: 'var(--color-danger)', color: '#fff' }}>
-                                                            {notifications.filter(n => n.unread).length} baru
+                                                            {unreadCount} baru
                                                         </span>
                                                     </div>
                                                 </div>
                                                 <div className="max-h-96 overflow-y-auto">
-                                                    {notifications.map((notification) => (
-                                                        <div
-                                                            key={notification.id}
-                                                            className="p-4 border-b hover:opacity-90 cursor-pointer transition-all"
-                                                            style={{
-                                                                borderColor: 'rgba(169, 169, 169, 0.1)',
-                                                                backgroundColor: notification.unread ? 'rgba(101, 174, 197, 0.05)' : 'transparent'
-                                                            }}
-                                                            onClick={() => {
-                                                                setIsNotificationOpen(false);
-                                                                navigate(`/notifications/${notification.id}`);
-                                                            }}
-                                                        >
-                                                            <div className="flex items-start space-x-3">
-                                                                <div className="w-2 h-2 rounded-full mt-2" style={{
-                                                                    backgroundColor: notification.unread ? 'var(--color-info)' : 'transparent'
-                                                                }}></div>
-                                                                <div className="flex-1">
-                                                                    <p className="font-semibold text-sm" style={{ color: 'var(--color-dark-gray)' }}>
-                                                                        {notification.title}
-                                                                    </p>
-                                                                    <p className="text-xs mt-1" style={{ color: 'var(--color-gray-custom)' }}>
-                                                                        {notification.message}
-                                                                    </p>
-                                                                    <p className="text-xs mt-1" style={{ color: 'var(--color-info)' }}>
-                                                                        {notification.time}
-                                                                    </p>
-                                                                </div>
-                                                            </div>
+                                                    {notifications.length === 0 ? (
+                                                        <div className="p-6 text-center text-sm" style={{ color: 'var(--color-gray-custom)' }}>
+                                                            Belum ada notifikasi
                                                         </div>
-                                                    ))}
+                                                    ) : (
+                                                        notifications.map((notification) => {
+                                                            const isUnread = notification.status === 'Unread';
+                                                            return (
+                                                                <div
+                                                                    key={notification.id}
+                                                                    className="p-4 border-b hover:opacity-90 cursor-pointer transition-all"
+                                                                    style={{
+                                                                        borderColor: 'rgba(169, 169, 169, 0.1)',
+                                                                        backgroundColor: isUnread ? 'rgba(101, 174, 197, 0.05)' : 'transparent'
+                                                                    }}
+                                                                    onClick={() => handleNotificationClick(notification)}
+                                                                >
+                                                                    <div className="flex items-start space-x-3">
+                                                                        <div className="w-2 h-2 rounded-full mt-2" style={{
+                                                                            backgroundColor: isUnread ? 'var(--color-info)' : 'transparent'
+                                                                        }}></div>
+                                                                        <div className="flex-1">
+                                                                            <p className="font-semibold text-sm" style={{ color: 'var(--color-dark-gray)' }}>
+                                                                                {notification.title}
+                                                                            </p>
+                                                                            <p className="text-xs mt-1 line-clamp-2" style={{ color: 'var(--color-gray-custom)' }}>
+                                                                                {notification.message}
+                                                                            </p>
+                                                                            <p className="text-xs mt-1" style={{ color: 'var(--color-info)' }}>
+                                                                                {formatRelativeTime(notification.createdAt)}
+                                                                            </p>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            );
+                                                        })
+                                                    )}
                                                 </div>
                                                 <div className="p-3 text-center border-t" style={{ borderColor: 'rgba(169, 169, 169, 0.2)' }}>
                                                     <div className="flex flex-col">

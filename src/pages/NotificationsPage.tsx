@@ -1,55 +1,135 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Search, CheckCircle2, Trash2, ChevronRight, Inbox } from 'lucide-react';
+import { Bell, Search, CheckCircle2, Trash2, ChevronRight, Inbox, Send, X } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import DashboardLayout from '../components/DashboardLayout';
 import Pagination from '../components/Pagination';
+import { useAuth } from '../contexts/AuthContext';
+import {
+    notificationService,
+    formatRelativeTime,
+    formatDateIndonesian,
+    type NotificationItem,
+} from '../services/notificationService';
 
 export default function NotificationsPage() {
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const isAdmin = user?.role?.toLowerCase() === 'admin';
+
     const [searchQuery, setSearchQuery] = useState('');
+    const [debouncedSearch, setDebouncedSearch] = useState('');
     const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
     const [currentPage, setCurrentPage] = useState(1);
     const itemsPerPage = 10;
 
-    // Mock data for notifications
-    const [notifications, setNotifications] = useState([
-        { id: 1, title: 'Pengguna baru terdaftar', message: 'John Doe baru saja mendaftar ke platform PBI.', time: '2 menit yang lalu', date: '7 Jan 2026', unread: true, category: 'Sistem' },
-        { id: 2, title: 'Proyek selesai', message: 'Website Redesign untuk Klien Utama telah selesai ditinjau.', time: '1 jam yang lalu', date: '7 Jan 2026', unread: true, category: 'Proyek' },
-        { id: 3, title: 'Pembayaran diterima', message: 'Pembayaran invoice #INV-2024-001 sebesar Rp 5.000.000 telah diterima.', time: '3 jam yang lalu', date: '7 Jan 2026', unread: false, category: 'Keuangan' },
-        { id: 4, title: 'Pesan baru dari tim', message: 'Anda memiliki 3 pesan baru di forum diskusi umum.', time: '5 jam yang lalu', date: '7 Jan 2026', unread: false, category: 'Sosial' },
-        { id: 5, title: 'Update Keamanan', message: 'Password Anda berhasil diubah secara berkala.', time: '1 hari yang lalu', date: '6 Jan 2026', unread: false, category: 'Keamanan' },
-        { id: 6, title: 'Event Mendatang', message: 'Webinar Business Growth akan dimulai dalam 2 jam.', time: '2 hari yang lalu', date: '5 Jan 2026', unread: false, category: 'Event' },
-        { id: 7, title: 'Subscription Expiring', message: 'Paket langganan Anda akan berakhir dalam 3 hari.', time: '3 hari yang lalu', date: '4 Jan 2026', unread: true, category: 'Sistem' },
-        { id: 8, title: 'New Comment', message: 'Seseorang mengomentari kiriman Anda di forum.', time: '4 hari yang lalu', date: '3 Jan 2026', unread: false, category: 'Sosial' },
-        { id: 9, title: 'Server Maintenance', message: 'Pemeliharaan server dijadwalkan pada hari Minggu pukul 02:00 WIB.', time: '5 hari yang lalu', date: '2 Jan 2026', unread: false, category: 'Sistem' },
-        { id: 10, title: 'Data Backup Successful', message: 'Cadangan data sistem telah berhasil disimpan ke cloud.', time: '6 hari yang lalu', date: '1 Jan 2026', unread: false, category: 'Sistem' },
-        { id: 11, title: 'User Verification', message: 'Akun pengembang baru sedang menunggu verifikasi KYC.', time: '1 minggu yang lalu', date: '31 Des 2025', unread: true, category: 'Keamanan' },
-    ]);
+    const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+    const [totalItems, setTotalItems] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+    const [loading, setLoading] = useState(true);
 
-    const filteredNotifications = notifications.filter(notification => {
-        const matchesSearch = notification.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            notification.message.toLowerCase().includes(searchQuery.toLowerCase());
-        const matchesFilter = filter === 'all' ||
-            (filter === 'unread' && notification.unread) ||
-            (filter === 'read' && !notification.unread);
-        return matchesSearch && matchesFilter;
+    // Send notification modal state (admin)
+    const [isSendModalOpen, setIsSendModalOpen] = useState(false);
+    const [sending, setSending] = useState(false);
+    const [sendForm, setSendForm] = useState({
+        title: '',
+        message: '',
+        category: 'Sistem',
+        type: 'info' as 'info' | 'success' | 'warning' | 'error',
+        broadcast: true,
+        userId: '',
     });
 
-    const totalPages = Math.ceil(filteredNotifications.length / itemsPerPage);
-    const paginatedNotifications = filteredNotifications.slice(
-        (currentPage - 1) * itemsPerPage,
-        currentPage * itemsPerPage
-    );
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchQuery);
+            setCurrentPage(1);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
 
-    const markAllAsRead = () => {
-        setNotifications(notifications.map(n => ({ ...n, unread: false })));
-        showToast.success('Semua notifikasi ditandai sebagai dibaca');
+    const fetchNotifications = useCallback(async () => {
+        setLoading(true);
+        try {
+            const statusParam =
+                filter === 'unread' ? 'Unread' : filter === 'read' ? 'Read' : '';
+            const res = await notificationService.list({
+                page: currentPage,
+                limit: itemsPerPage,
+                status: statusParam,
+                search: debouncedSearch,
+            });
+            setNotifications(res.items || []);
+            setTotalItems(res.totalItems ?? 0);
+            setTotalPages(Math.max(1, res.totalPages ?? 1));
+        } catch {
+            showToast.error('Gagal memuat daftar notifikasi');
+        } finally {
+            setLoading(false);
+        }
+    }, [currentPage, filter, debouncedSearch]);
+
+    useEffect(() => {
+        fetchNotifications();
+    }, [fetchNotifications]);
+
+    const markAllAsRead = async () => {
+        try {
+            await notificationService.markAllAsRead();
+            setNotifications((prev) => prev.map((n) => ({ ...n, status: 'Read' })));
+            showToast.success('Semua notifikasi ditandai sebagai dibaca');
+        } catch {
+            showToast.error('Gagal menandai semua notifikasi sebagai dibaca');
+        }
     };
 
-    const deleteNotification = (id: number) => {
-        setNotifications(notifications.filter(n => n.id !== id));
-        showToast.success('Notifikasi dihapus');
+    const deleteNotification = async (id: number) => {
+        try {
+            await notificationService.remove(id);
+            showToast.success('Notifikasi dihapus');
+            fetchNotifications();
+        } catch {
+            showToast.error('Gagal menghapus notifikasi');
+        }
+    };
+
+    const handleSendNotification = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!sendForm.title.trim() || !sendForm.message.trim()) {
+            showToast.error('Judul dan pesan wajib diisi');
+            return;
+        }
+        if (!sendForm.broadcast && !sendForm.userId.trim()) {
+            showToast.error('Masukkan ID pengguna tujuan atau pilih Broadcast');
+            return;
+        }
+
+        setSending(true);
+        try {
+            await notificationService.create({
+                title: sendForm.title.trim(),
+                message: sendForm.message.trim(),
+                category: sendForm.category,
+                type: sendForm.type,
+                broadcast: sendForm.broadcast,
+                userId: sendForm.broadcast ? undefined : Number(sendForm.userId),
+            });
+            showToast.success('Notifikasi berhasil dikirim');
+            setIsSendModalOpen(false);
+            setSendForm({
+                title: '',
+                message: '',
+                category: 'Sistem',
+                type: 'info',
+                broadcast: true,
+                userId: '',
+            });
+            fetchNotifications();
+        } catch {
+            showToast.error('Gagal mengirim notifikasi');
+        } finally {
+            setSending(false);
+        }
     };
 
     const getCategoryColor = (category: string) => {
@@ -76,13 +156,24 @@ export default function NotificationsPage() {
                         </h1>
                         <p className="mt-1 text-gray-500">Kelola semua pemberitahuan dan aktivitas akun Anda.</p>
                     </div>
-                    <button
-                        onClick={markAllAsRead}
-                        className="flex items-center justify-center space-x-2 px-6 py-3 bg-white border border-blue-500 text-blue-500 rounded-2xl font-bold hover:bg-blue-50 transition-all shadow-sm"
-                    >
-                        <CheckCircle2 className="w-5 h-5" />
-                        <span>Tandai Semua Dibaca</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-3">
+                        {isAdmin && (
+                            <button
+                                onClick={() => setIsSendModalOpen(true)}
+                                className="flex items-center justify-center space-x-2 px-6 py-3 bg-blue-600 text-white rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-sm"
+                            >
+                                <Send className="w-5 h-5" />
+                                <span>Kirim Notifikasi</span>
+                            </button>
+                        )}
+                        <button
+                            onClick={markAllAsRead}
+                            className="flex items-center justify-center space-x-2 px-6 py-3 bg-white border border-blue-500 text-blue-500 rounded-2xl font-bold hover:bg-blue-50 transition-all shadow-sm"
+                        >
+                            <CheckCircle2 className="w-5 h-5" />
+                            <span>Tandai Semua Dibaca</span>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Filters and Search */}
@@ -95,10 +186,7 @@ export default function NotificationsPage() {
                                 placeholder="Cari notifikasi..."
                                 className="w-full pl-12 pr-4 py-3 bg-gray-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 transition-all font-medium"
                                 value={searchQuery}
-                                onChange={(e) => {
-                                    setSearchQuery(e.target.value);
-                                    setCurrentPage(1);
-                                }}
+                                onChange={(e) => setSearchQuery(e.target.value)}
                             />
                         </div>
                         <div className="flex bg-gray-50 p-1 rounded-2xl">
@@ -110,8 +198,8 @@ export default function NotificationsPage() {
                                         setCurrentPage(1);
                                     }}
                                     className={`px-6 py-2 rounded-xl text-sm font-bold transition-all ${filter === f
-                                            ? 'bg-white text-blue-500 shadow-md'
-                                            : 'text-gray-400 hover:text-gray-600'
+                                        ? 'bg-white text-blue-500 shadow-md'
+                                        : 'text-gray-400 hover:text-gray-600'
                                         }`}
                                 >
                                     {f === 'all' ? 'Semua' : f === 'unread' ? 'Belum Dibaca' : 'Sudah Dibaca'}
@@ -123,52 +211,62 @@ export default function NotificationsPage() {
 
                 {/* Notifications List */}
                 <div className="bg-white rounded-3xl shadow-lg overflow-hidden border border-gray-100">
-                    {paginatedNotifications.length > 0 ? (
+                    {loading ? (
+                        <div className="p-16 text-center text-gray-400 font-medium">
+                            Memuat notifikasi...
+                        </div>
+                    ) : notifications.length > 0 ? (
                         <div className="divide-y divide-gray-100">
-                            {paginatedNotifications.map((notification) => (
-                                <div
-                                    key={notification.id}
-                                    onClick={() => navigate(`/notifications/${notification.id}`)}
-                                    className={`group cursor-pointer hover:bg-gray-50/80 transition-all p-6 relative ${notification.unread ? 'bg-blue-50/20' : ''}`}
-                                >
-                                    {notification.unread && (
-                                        <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500"></div>
-                                    )}
-                                    <div className="flex items-start gap-4">
-                                        <div className={`p-3 rounded-2xl shrink-0 ${getCategoryColor(notification.category)}`}>
-                                            <Bell className="w-6 h-6" />
-                                        </div>
-                                        <div className="flex-1 min-w-0">
-                                            <div className="flex items-center justify-between mb-1">
-                                                <div className="flex items-center space-x-3">
-                                                    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${getCategoryColor(notification.category)}`}>
-                                                        {notification.category}
-                                                    </span>
-                                                    <span className="text-xs text-gray-400 font-medium">{notification.date} • {notification.time}</span>
-                                                </div>
-                                                <div className="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <button
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            deleteNotification(notification.id);
-                                                        }}
-                                                        className="p-2 hover:bg-red-50 text-red-400 hover:text-red-500 rounded-xl transition-colors"
-                                                    >
-                                                        <Trash2 className="w-5 h-5" />
-                                                    </button>
-                                                </div>
+                            {notifications.map((notification) => {
+                                const isUnread = notification.status === 'Unread';
+                                const category = notification.category || 'Sistem';
+                                return (
+                                    <div
+                                        key={notification.id}
+                                        onClick={() => navigate(`/notifications/${notification.id}`)}
+                                        className={`group cursor-pointer hover:bg-gray-50/80 transition-all p-6 relative ${isUnread ? 'bg-blue-50/20' : ''}`}
+                                    >
+                                        {isUnread && (
+                                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-500"></div>
+                                        )}
+                                        <div className="flex items-start gap-4">
+                                            <div className={`p-3 rounded-2xl shrink-0 ${getCategoryColor(category)}`}>
+                                                <Bell className="w-6 h-6" />
                                             </div>
-                                            <h3 className={`text-lg font-bold truncate ${notification.unread ? 'text-gray-900' : 'text-gray-600'}`}>
-                                                {notification.title}
-                                            </h3>
-                                            <p className="text-gray-500 text-sm mt-1 line-clamp-1">{notification.message}</p>
-                                        </div>
-                                        <div className="shrink-0 self-center">
-                                            <ChevronRight className="w-6 h-6 text-gray-300 group-hover:text-blue-500 transition-colors" />
+                                            <div className="flex-1 min-w-0">
+                                                <div className="flex items-center justify-between mb-1">
+                                                    <div className="flex items-center space-x-3">
+                                                        <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${getCategoryColor(category)}`}>
+                                                            {category}
+                                                        </span>
+                                                        <span className="text-xs text-gray-400 font-medium">
+                                                            {formatDateIndonesian(notification.createdAt)} • {formatRelativeTime(notification.createdAt)}
+                                                        </span>
+                                                    </div>
+                                                    <div className="flex items-center space-x-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                                        <button
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                deleteNotification(notification.id);
+                                                            }}
+                                                            className="p-2 hover:bg-red-50 text-red-400 hover:text-red-500 rounded-xl transition-colors"
+                                                        >
+                                                            <Trash2 className="w-5 h-5" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                                <h3 className={`text-lg font-bold truncate ${isUnread ? 'text-gray-900' : 'text-gray-600'}`}>
+                                                    {notification.title}
+                                                </h3>
+                                                <p className="text-gray-500 text-sm mt-1 line-clamp-1">{notification.message}</p>
+                                            </div>
+                                            <div className="shrink-0 self-center">
+                                                <ChevronRight className="w-6 h-6 text-gray-300 group-hover:text-blue-500 transition-colors" />
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
                     ) : (
                         <div className="p-20 text-center">
@@ -188,12 +286,124 @@ export default function NotificationsPage() {
                             currentPage={currentPage}
                             totalPages={totalPages}
                             onPageChange={setCurrentPage}
-                            totalItems={filteredNotifications.length}
+                            totalItems={totalItems}
                             itemsPerPage={itemsPerPage}
                         />
                     </div>
                 )}
             </div>
+
+            {/* Send Notification Modal */}
+            {isSendModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+                    <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-6">
+                        <div className="flex items-center justify-between mb-6">
+                            <h2 className="text-xl font-bold text-gray-900">Kirim Notifikasi</h2>
+                            <button
+                                onClick={() => setIsSendModalOpen(false)}
+                                className="p-2 rounded-xl hover:bg-gray-100 text-gray-500"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleSendNotification} className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-1">Judul</label>
+                                <input
+                                    type="text"
+                                    value={sendForm.title}
+                                    onChange={(e) => setSendForm({ ...sendForm, title: e.target.value })}
+                                    className="w-full px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                    placeholder="Judul notifikasi"
+                                    required
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-sm font-semibold text-gray-700 mb-1">Pesan</label>
+                                <textarea
+                                    rows={4}
+                                    value={sendForm.message}
+                                    onChange={(e) => setSendForm({ ...sendForm, message: e.target.value })}
+                                    className="w-full px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                    placeholder="Isi pesan notifikasi"
+                                    required
+                                />
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-1">Kategori</label>
+                                    <select
+                                        value={sendForm.category}
+                                        onChange={(e) => setSendForm({ ...sendForm, category: e.target.value })}
+                                        className="w-full px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                    >
+                                        <option value="Sistem">Sistem</option>
+                                        <option value="Kampanye">Kampanye</option>
+                                        <option value="Event">Event</option>
+                                        <option value="Sosial">Sosial</option>
+                                        <option value="Keamanan">Keamanan</option>
+                                        <option value="Keuangan">Keuangan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-1">Tipe</label>
+                                    <select
+                                        value={sendForm.type}
+                                        onChange={(e) => setSendForm({ ...sendForm, type: e.target.value as 'info' | 'success' | 'warning' | 'error' })}
+                                        className="w-full px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                    >
+                                        <option value="info">Info</option>
+                                        <option value="success">Sukses</option>
+                                        <option value="warning">Peringatan</option>
+                                        <option value="error">Penting / Error</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div className="flex items-center space-x-2 pt-1">
+                                <input
+                                    id="broadcastToggle"
+                                    type="checkbox"
+                                    checked={sendForm.broadcast}
+                                    onChange={(e) => setSendForm({ ...sendForm, broadcast: e.target.checked })}
+                                    className="rounded text-blue-600 focus:ring-blue-500"
+                                />
+                                <label htmlFor="broadcastToggle" className="text-sm font-medium text-gray-700">
+                                    Kirim ke semua pengguna aktif (Broadcast)
+                                </label>
+                            </div>
+                            {!sendForm.broadcast && (
+                                <div>
+                                    <label className="block text-sm font-semibold text-gray-700 mb-1">ID Pengguna Tujuan</label>
+                                    <input
+                                        type="number"
+                                        value={sendForm.userId}
+                                        onChange={(e) => setSendForm({ ...sendForm, userId: e.target.value })}
+                                        className="w-full px-4 py-2.5 bg-gray-50 rounded-xl border border-gray-200 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+                                        placeholder="Contoh: 1"
+                                        required
+                                    />
+                                </div>
+                            )}
+                            <div className="flex justify-end gap-3 pt-4">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsSendModalOpen(false)}
+                                    className="px-5 py-2.5 rounded-xl bg-gray-100 text-gray-600 font-semibold hover:bg-gray-200"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={sending}
+                                    className="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-semibold hover:bg-blue-700 disabled:opacity-50"
+                                >
+                                    {sending ? 'Mengirim...' : 'Kirim'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </DashboardLayout>
     );
 }
