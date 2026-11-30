@@ -28,6 +28,7 @@ import NewsDetailPage from './pages/NewsDetailPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import PrivacyPolicyPoshbloc from './pages/PrivacyPolicyPoshbloc';
 import ChildSafetyStandardsPage from './pages/ChildSafetyStandardsPage';
+import AppVersionPage from './pages/AppVersionPage';
 
 function App() {
   return (
@@ -49,6 +50,7 @@ function App() {
         <Route path="/product/categories" element={<ProtectedRoute><ProductCategoriesPage /></ProtectedRoute>} />
         <Route path="/media" element={<ProtectedRoute><MediaPage /></ProtectedRoute>} />
         <Route path="/social-media" element={<ProtectedRoute><SocialMediaPage /></ProtectedRoute>} />
+        <Route path="/app-version" element={<ProtectedRoute><AppVersionPage /></ProtectedRoute>} />
         <Route path="/events" element={<ProtectedRoute><EventsPage /></ProtectedRoute>} />
         <Route path="/forum" element={<ProtectedRoute><ForumPage /></ProtectedRoute>} />
         <Route path="/forum/:id" element={<ProtectedRoute><ForumDetailPage /></ProtectedRoute>} />
