@@ -29,6 +29,7 @@ import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
 import PrivacyPolicyPoshbloc from './pages/PrivacyPolicyPoshbloc';
 import ChildSafetyStandardsPage from './pages/ChildSafetyStandardsPage';
 import AppVersionPage from './pages/AppVersionPage';
+import VolunteersPage from './pages/VolunteersPage';
 
 function App() {
   return (
@@ -63,6 +64,7 @@ function App() {
         <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
         <Route path="/notifications/:id" element={<ProtectedRoute><NotificationDetailPage /></ProtectedRoute>} />
         <Route path="/aspirations" element={<ProtectedRoute><AspirationsPage /></ProtectedRoute>} />
+        <Route path="/volunteers" element={<ProtectedRoute><VolunteersPage /></ProtectedRoute>} />
         <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
         <Route path="/privacy-policy-poshbloc" element={<PrivacyPolicyPoshbloc />} />
         <Route path="/child-safety" element={<ChildSafetyStandardsPage />} />

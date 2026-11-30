@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Users, LogOut, Bell, User, Package, Image, Share2, Calendar, MessageSquare, ClipboardList, MessageCircle, Activity, Newspaper, Heart, Tag, ShieldCheck, Smartphone } from 'lucide-react';
+import { BarChart3, Users, LogOut, Bell, User, Package, Image, Share2, Calendar, MessageSquare, ClipboardList, MessageCircle, Activity, Newspaper, Heart, Tag, ShieldCheck, Smartphone, HeartHandshake } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -115,6 +115,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                                 { icon: Activity, label: 'Activity Log', path: '/activity-log' },
                                 { icon: Newspaper, label: 'Berita', path: '/news' },
                                 { icon: Heart, label: 'Aspirasiku', path: '/aspirations' },
+                                { icon: HeartHandshake, label: 'Volunteer', path: '/volunteers' },
                                 { icon: Smartphone, label: 'Versi Aplikasi', path: '/app-version' },
                             ].map((item) => {
                                 const Icon = item.icon;
