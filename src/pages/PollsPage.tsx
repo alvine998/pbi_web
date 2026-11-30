@@ -168,9 +168,18 @@ export default function PollsPage() {
         setIsAddModalOpen(true);
     };
 
-    const getProgress = (votes: number, total: number) => {
-        if (total === 0) return 0;
-        return (votes / total) * 100;
+    const getProgress = (votes?: number, total?: number) => {
+        const safeVotes = Number(votes) || 0;
+        const safeTotal = Number(total) || 0;
+        if (safeTotal <= 0) return 0;
+        return Math.min(100, Math.max(0, (safeVotes / safeTotal) * 100));
+    };
+
+    const getPollTotalVotes = (poll: Poll) => {
+        if (typeof poll.totalVotes === 'number' && !Number.isNaN(poll.totalVotes)) {
+            return poll.totalVotes;
+        }
+        return (poll.options || []).reduce((sum, opt) => sum + (Number(opt.votes) || 0), 0);
     };
 
     return (
@@ -245,30 +254,35 @@ export default function PollsPage() {
                                 <h3 className="text-xl font-bold mb-6 flex-1" style={{ color: 'var(--color-primary)' }}>{poll.question}</h3>
 
                                 <div className="space-y-4 mb-6">
-                                    {poll.options.map((option) => (
+                                    {poll.options.map((option) => {
+                                        const optionVotes = Number(option.votes) || 0;
+                                        const totalVotes = getPollTotalVotes(poll);
+                                        const progress = getProgress(optionVotes, totalVotes);
+                                        return (
                                         <div key={option.id}>
                                             <div className="flex items-center justify-between mb-1">
                                                 <span className="text-sm font-medium" style={{ color: 'var(--color-dark-gray)' }}>{option.text}</span>
-                                                <span className="text-sm font-bold" style={{ color: 'var(--color-primary)' }}>{option.votes} ({Math.round(getProgress(option.votes, poll.totalVotes))}%)</span>
+                                                <span className="text-sm font-bold" style={{ color: 'var(--color-primary)' }}>{optionVotes} ({Math.round(progress)}%)</span>
                                             </div>
                                             <div className="w-full h-2 rounded-full" style={{ backgroundColor: 'var(--color-secondary)' }}>
                                                 <div
                                                     className="h-2 rounded-full transition-all duration-500"
                                                     style={{
-                                                        width: `${getProgress(option.votes, poll.totalVotes)}%`,
+                                                        width: `${progress}%`,
                                                         backgroundColor: 'var(--color-info)'
                                                     }}
                                                 ></div>
                                             </div>
                                         </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
 
                                 <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
                                     <div className="flex items-center space-x-4 text-sm" style={{ color: 'var(--color-gray-custom)' }}>
                                         <div className="flex items-center space-x-1">
                                             <Vote className="w-4 h-4" />
-                                            <span>{poll.totalVotes} Total Suara</span>
+                                            <span>{getPollTotalVotes(poll)} Total Suara</span>
                                         </div>
                                         <div className="flex items-center space-x-1">
                                             <Calendar className="w-4 h-4" />
