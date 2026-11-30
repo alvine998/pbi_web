@@ -22,6 +22,7 @@ import NotificationsPage from './pages/NotificationsPage';
 import NotificationDetailPage from './pages/NotificationDetailPage';
 import NotFoundPage from './pages/NotFoundPage';
 import AspirationsPage from './pages/AspirationsPage';
+import KycVerificationPage from './pages/KycVerificationPage';
 import ProductCategoriesPage from './pages/ProductCategoriesPage';
 import NewsDetailPage from './pages/NewsDetailPage';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
@@ -40,6 +41,7 @@ function App() {
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/users" element={<ProtectedRoute><UsersPage /></ProtectedRoute>} />
         <Route path="/users/:id" element={<ProtectedRoute><UserDetailPage /></ProtectedRoute>} />
+        <Route path="/kyc" element={<ProtectedRoute><KycVerificationPage /></ProtectedRoute>} />
         <Route path="/products" element={<ProtectedRoute><ProductsPage /></ProtectedRoute>} />
         <Route path="/products/add" element={<ProtectedRoute><ProductFormPage /></ProtectedRoute>} />
         <Route path="/products/edit/:id" element={<ProtectedRoute><ProductFormPage /></ProtectedRoute>} />

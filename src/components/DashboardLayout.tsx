@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Users, LogOut, Bell, User, Package, Image, Share2, Calendar, MessageSquare, ClipboardList, MessageCircle, Activity, Newspaper, Heart, Tag } from 'lucide-react';
+import { BarChart3, Users, LogOut, Bell, User, Package, Image, Share2, Calendar, MessageSquare, ClipboardList, MessageCircle, Activity, Newspaper, Heart, Tag, ShieldCheck } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -58,6 +58,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                                 { icon: Package, label: 'Produk', path: '/products' },
                                 { icon: Tag, label: 'Kategori Produk', path: '/product/categories' },
                                 { icon: Users, label: 'Pengguna', path: '/users' },
+                                { icon: ShieldCheck, label: 'Verifikasi KYC', path: '/kyc' },
                                 { icon: Image, label: 'Media', path: '/media' },
                                 { icon: Share2, label: 'Social Media', path: '/social-media' },
                                 { icon: Calendar, label: 'Events', path: '/events' },
