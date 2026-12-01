@@ -11,7 +11,8 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem("token");
-    if (token) {
+    const isLoginRequest = config.url?.split("?")[0].replace(/\/$/, "") === "/auth/login";
+    if (token && !isLoginRequest) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
@@ -23,9 +24,13 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const authorization = error.config?.headers?.Authorization;
+    const sentBearerToken = typeof authorization === "string" && authorization.startsWith("Bearer ");
+
+    if (error.response?.status === 401 && sentBearerToken && localStorage.getItem("token")) {
       localStorage.removeItem("token");
-      window.location.href = "/login";
+      localStorage.removeItem("user");
+      window.dispatchEvent(new Event("pbi:auth-expired"));
     }
     return Promise.reject(error);
   }

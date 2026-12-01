@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
+import { showToast } from '../utils/toast';
 
 interface User {
     id: number;
@@ -45,6 +46,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             }
         }
         setIsLoading(false);
+    }, []);
+
+    useEffect(() => {
+        const handleExpiredSession = () => {
+            logout();
+            showToast.info('Sesi berakhir. Silakan masuk kembali.');
+        };
+
+        window.addEventListener('pbi:auth-expired', handleExpiredSession);
+        return () => window.removeEventListener('pbi:auth-expired', handleExpiredSession);
     }, []);
 
     const login = (newToken: string, newUser: User) => {
