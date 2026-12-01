@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { BarChart3, Users, LogOut, Bell, User, Package, Image, Share2, Calendar, MessageSquare, ClipboardList, MessageCircle, Activity, Newspaper, Heart, Tag, ShieldCheck, Smartphone, HeartHandshake } from 'lucide-react';
 import { showToast } from '../utils/toast';
 import { useAuth } from '../contexts/AuthContext';
@@ -98,41 +98,72 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
 
                 {/* Scrollable Navigation */}
                 <div className="flex-1 overflow-y-auto px-6">
-                    <nav className="space-y-2 pb-4">
-                        {
-                            [
-                                { icon: BarChart3, label: 'Ringkasan', path: '/dashboard' },
-                                { icon: Package, label: 'Produk', path: '/products' },
-                                { icon: Tag, label: 'Kategori Produk', path: '/product/categories' },
-                                { icon: Users, label: 'Pengguna', path: '/users' },
-                                { icon: ShieldCheck, label: 'Verifikasi KYC', path: '/kyc' },
-                                { icon: Image, label: 'Media', path: '/media' },
-                                { icon: Share2, label: 'Social Media', path: '/social-media' },
-                                { icon: Calendar, label: 'Events', path: '/events' },
-                                { icon: MessageSquare, label: 'Forum', path: '/forum' },
-                                { icon: ClipboardList, label: 'Polling', path: '/polls' },
-                                { icon: MessageCircle, label: 'Live Chat', path: '/chat' },
-                                { icon: Activity, label: 'Activity Log', path: '/activity-log' },
-                                { icon: Newspaper, label: 'Berita', path: '/news' },
-                                { icon: Heart, label: 'Aspirasiku', path: '/aspirations' },
-                                { icon: HeartHandshake, label: 'Volunteer', path: '/volunteers' },
-                                { icon: Smartphone, label: 'Versi Aplikasi', path: '/app-version' },
-                            ].map((item) => {
-                                const Icon = item.icon;
-                                const isActive = window.location.pathname === item.path;
-                                return (
-                                    <a
-                                        key={item.label}
-                                        href={item.path}
-                                        className="w-full flex items-center space-x-3 px-4 py-3 rounded-xl hover:bg-white/10 transition-all duration-300"
-                                        style={{ backgroundColor: isActive ? 'rgba(255, 255, 255, 0.1)' : 'transparent' }}
-                                    >
-                                        <Icon className="w-5 h-5" />
-                                        {isSidebarOpen && <span className="font-medium">{item.label}</span>}
-                                    </a>
-                                );
-                            })
-                        }
+                    <nav aria-label="Navigasi utama" className="space-y-5 pb-4">
+                        {[
+                            {
+                                label: 'Beranda',
+                                items: [{ icon: BarChart3, label: 'Ringkasan', path: '/dashboard' }],
+                            },
+                            {
+                                label: 'Manajemen',
+                                items: [
+                                    { icon: Users, label: 'Pengguna', path: '/users' },
+                                    { icon: ShieldCheck, label: 'Verifikasi KYC', path: '/kyc' },
+                                    { icon: Package, label: 'Produk', path: '/products' },
+                                    { icon: Tag, label: 'Kategori Produk', path: '/product/categories' },
+                                    { icon: HeartHandshake, label: 'Volunteer', path: '/volunteers' },
+                                ],
+                            },
+                            {
+                                label: 'Publikasi',
+                                items: [
+                                    { icon: Image, label: 'Media', path: '/media' },
+                                    { icon: Share2, label: 'Social Media', path: '/social-media' },
+                                    { icon: Calendar, label: 'Events', path: '/events' },
+                                    { icon: Newspaper, label: 'Berita', path: '/news' },
+                                ],
+                            },
+                            {
+                                label: 'Komunitas',
+                                items: [
+                                    { icon: MessageSquare, label: 'Forum', path: '/forum' },
+                                    { icon: ClipboardList, label: 'Polling', path: '/polls' },
+                                    { icon: MessageCircle, label: 'Live Chat', path: '/chat' },
+                                    { icon: Heart, label: 'Aspirasiku', path: '/aspirations' },
+                                ],
+                            },
+                            {
+                                label: 'Sistem',
+                                items: [
+                                    { icon: Activity, label: 'Activity Log', path: '/activity-log' },
+                                    { icon: Smartphone, label: 'Versi Aplikasi', path: '/app-version' },
+                                ],
+                            },
+                        ].map((group) => (
+                            <section key={group.label} aria-label={group.label}>
+                                {isSidebarOpen && (
+                                    <h3 className="px-4 pb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-white/55">
+                                        {group.label}
+                                    </h3>
+                                )}
+                                <div className="space-y-1">
+                                    {group.items.map((item) => {
+                                        const Icon = item.icon;
+                                        return (
+                                            <NavLink
+                                                key={item.label}
+                                                to={item.path}
+                                                title={!isSidebarOpen ? item.label : undefined}
+                                                className={({ isActive }) => `w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 ${isActive ? 'bg-white/15 text-white shadow-sm' : 'text-white/80 hover:bg-white/10 hover:text-white'}`}
+                                            >
+                                                <Icon className="w-5 h-5 shrink-0" />
+                                                {isSidebarOpen && <span className="font-medium">{item.label}</span>}
+                                            </NavLink>
+                                        );
+                                    })}
+                                </div>
+                            </section>
+                        ))}
                     </nav>
                 </div>
 
